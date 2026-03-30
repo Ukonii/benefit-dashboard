@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抢膨玩法权益领取看板</title>
+  <script src="echarts.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 14px;
+      color: #1a1a2e;
+      background: #f5f6fa;
+    }
+
+    /* ── 顶部标题栏 ── */
+    .page-header {
+      background: #fff;
+      border-bottom: 1px solid #e8e8e8;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .page-header h1 { margin: 0; font-size: 18px; font-weight: 600; color: #1a1a2e; }
+    .page-header .badge {
+      background: #f0f5ff; color: #2f54eb;
+      border: 1px solid #adc6ff; border-radius: 4px;
+      padding: 2px 8px; font-size: 12px;
+    }
+
+    /* ── 主内容区 ── */
+    .main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+
+    /* ── 卡片通用 ── */
+    .card {
+      background: #fff; border-radius: 8px;
+      border: 1px solid #e8e8e8; padding: 20px; margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 600; color: #1a1a2e;
+      margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+    }
+    .card-title::before {
+      content: ''; display: inline-block;
+      width: 3px; height: 14px; background: #2f54eb; border-radius: 2px;
+    }
+
+    /* ── 查询栏 ── */
+    .filter-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+    .filter-item { display: flex; flex-direction: column; gap: 4px; }
+    .filter-item label { font-size: 12px; color: #666; font-weight: 500; }
+    .filter-item label .required { color: #ff4d4f; margin-left: 2px; }
+    .filter-item input, .filter-item select {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;
+      padding: 0 10px; font-size: 13px; color: #1a1a2e;
+      background: #fff; outline: none; transition: border-color .2s; min-width: 140px;
+    }
+    .filter-item input:focus, .filter-item select:focus {
+      border-color: #2f54eb; box-shadow: 0 0 0 2px rgba(47,84,235,.1);
+    }
+    .filter-item input.error { border-color: #ff4d4f !important; box-shadow: 0 0 0 2px rgba(255,77,79,.1) !important; }
+    .filter-item .date-range { display: flex; align-items: center; gap: 6px; }
+    .filter-item .date-range input { width: 130px; }
+    .filter-item .date-range span { color: #999; font-size: 12px; }
+
+    /* 校验提示 —— 始终占位，避免字段被顶移 */
+    .field-error {
+      font-size: 11px; color: #ff4d4f;
+      height: 16px; line-height: 16px; margin-top: 2px;
+      visibility: hidden; white-space: nowrap;
+    }
+    .field-error.show { visibility: visible; }
+
+    /* 多选标签 */
+    .multi-select-wrapper { position: relative; }
+    .multi-select-display {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;
+      padding: 0 28px 0 10px; font-size: 13px; color: #1a1a2e;
+      background: #fff; cursor: pointer; display: flex; align-items: center;
+      min-width: 180px; user-select: none; transition: border-color .2s;
+    }
+    .multi-select-display:hover { border-color: #2f54eb; }
+    .multi-select-display.error { border-color: #ff4d4f !important; box-shadow: 0 0 0 2px rgba(255,77,79,.1) !important; }
+    .multi-select-display .arrow {
+      position: absolute; right: 8px; color: #999; font-size: 10px; transition: transform .2s;
+    }
+    .multi-select-display.open .arrow { transform: rotate(180deg); }
+    .multi-select-dropdown {
+      display: none; position: absolute; top: 36px; left: 0;
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.1); z-index: 100; min-width: 180px; padding: 4px 0;
+    }
+    .multi-select-dropdown.open { display: block; }
+    .multi-select-option {
+      padding: 7px 12px; cursor: pointer; display: flex; align-items: center;
+      gap: 8px; font-size: 13px; transition: background .15s;
+    }
+    .multi-select-option:hover { background: #f5f6fa; }
+    .multi-select-option input[type=checkbox] {
+      width: 14px; height: 14px; accent-color: #2f54eb; cursor: pointer; min-width: unset;
+    }
+
+    .btn {
+      height: 32px; padding: 0 16px; border-radius: 6px; font-size: 13px;
+      cursor: pointer; border: none; transition: all .2s; font-weight: 500;
+    }
+    .btn-primary { background: #2f54eb; color: #fff; }
+    .btn-primary:hover { background: #1d39c4; }
+    .btn-default { background: #fff; color: #1a1a2e; border: 1px solid #d9d9d9; }
+    .btn-default:hover { border-color: #2f54eb; color: #2f54eb; }
+
+    /* ── 权益 Tab ── */
+    .benefit-tabs-wrap {
+      display: none;
+      margin-bottom: 0;
+    }
+    .benefit-tabs-wrap.show { display: block; }
+    .benefit-tabs {
+      display: flex; gap: 0;
+      border-bottom: 2px solid #e8e8e8; /* 底部灰色基准线 */
+      overflow-x: auto; padding-bottom: 0;
+    }
+    .benefit-tab {
+      padding: 10px 20px 12px; cursor: pointer;
+      position: relative;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+      white-space: nowrap; transition: all .15s; user-select: none;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .benefit-tab:hover .tab-name { color: #2f54eb; }
+    .benefit-tab:hover .tab-id   { color: #adc6ff; }
+    /* 选中态：蓝色底线（3px，覆盖灰色基准线） */
+    .benefit-tab.active { border-bottom-color: #2f54eb; }
+    .benefit-tab.active .tab-name { color: #2f54eb; }
+    .benefit-tab.active .tab-id   { color: #2f54eb; }
+    .tab-name {
+      font-size: 14px; font-weight: 700; color: #8c8c8c; line-height: 1.3;
+      transition: color .15s;
+    }
+    .tab-id {
+      font-size: 11px; font-weight: 700; color: #bfbfbf;
+      font-family: 'Courier New', monospace; line-height: 1.3;
+      transition: color .15s;
+    }
+
+    /* ── 汇总数据 ── */
+    .metric-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;
+    }
+    @media (max-width: 1400px) { .metric-grid { grid-template-columns: repeat(4, 1fr); } }
+    .metric-card {
+      background: #fafbff; border: 1px solid #e8eeff;
+      border-radius: 8px; padding: 16px; text-align: center;
+    }
+    .metric-card .metric-label { font-size: 12px; color: #666; margin-bottom: 8px; white-space: nowrap; }
+    .metric-card .metric-value { font-size: 24px; font-weight: 700; color: #2f54eb; line-height: 1; }
+    .metric-card .metric-unit { font-size: 12px; color: #999; margin-top: 4px; }
+    .metric-card.highlight .metric-value { color: #fa8c16; }
+    .metric-card.success .metric-value { color: #52c41a; }
+
+    /* ── 图表区 ── */
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-card {
+      background: #fff; border-radius: 8px; border: 1px solid #e8e8e8; padding: 16px;
+    }
+    .chart-card .chart-title { font-size: 13px; font-weight: 600; color: #1a1a2e; margin-bottom: 12px; }
+    .chart-container { height: 260px; }
+
+    /* ── 表格区 ── */
+    .table-card {
+      background: #fff; border-radius: 8px; border: 1px solid #e8e8e8;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .table-card:last-child { margin-bottom: 0; }
+    .table-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .table-header .table-title { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+    .btn-export {
+      height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px;
+      cursor: pointer; background: #fff; color: #2f54eb;
+      border: 1px solid #adc6ff; transition: all .2s;
+    }
+    .btn-export:hover { background: #f0f5ff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #fafafa; color: #666; font-weight: 500;
+      padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid #e8e8e8; white-space: nowrap;
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid #f0f0f0; color: #1a1a2e; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fafbff; }
+    .num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* ── 加载状态 ── */
+    .loading-mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(255,255,255,.6); z-index: 999;
+      align-items: center; justify-content: center;
+      font-size: 14px; color: #2f54eb;
+    }
+    .loading-mask.show { display: flex; }
+    .spinner {
+      width: 24px; height: 24px; border: 3px solid #e8eeff;
+      border-top-color: #2f54eb; border-radius: 50%;
+      animation: spin .7s linear infinite; margin-right: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast 提示 ── */
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: #fff3cd; color: #856404; border: 1px solid #ffc107;
+      border-radius: 6px; padding: 10px 20px; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 1000;
+      display: none; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .toast.show { display: flex; }
+    .toast.error { background: #fff2f0; color: #cf1322; border-color: #ffccc7; }
+    .toast.info  { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+
+    /* ── 空状态 ── */
+    .empty-state { text-align: center; padding: 40px 0; color: #999; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<!-- 加载遮罩 -->
+<div class="loading-mask" id="loadingMask">
+  <div class="spinner"></div>
+  <span>数据加载中...</span>
+</div>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast"></div>
+
+<!-- 顶部标题 -->
+<div class="page-header">
+  <h1>抢膨玩法权益领取看板</h1>
+  <span class="badge">内部使用</span>
+  <span class="badge" style="cursor:pointer;background:#fffbe6;color:#d48806;border-color:#ffe58f;" onclick="toggleTestData()">🧪 测试数据</span>
+</div>
+<!-- 测试数据面板 -->
+<div id="testDataPanel" style="display:none;background:#fffbe6;border-bottom:1px solid #ffe58f;padding:12px 24px;font-size:12px;color:#614700;line-height:1.8;">
+  <b>可用玩法ID（属于当前团队）：</b>
+  <span style="margin-left:8px;">
+    <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('10001')" title="点击复制">10001</code>（关联2个权益）&nbsp;
+    <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('10002')" title="点击复制">10002</code>（关联1个权益）&nbsp;
+    <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('10003')" title="点击复制">10003</code>（关联3个权益）&nbsp;
+    <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('20001')" title="点击复制">20001</code>&nbsp;
+    <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('20002')" title="点击复制">20002</code>
+  </span>
+  &nbsp;&nbsp;<b>权益ID示例：</b>
+  <code style="background:#fff3b0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('R2031994731839909935')" title="点击复制">R2031994731839909935</code>
+  &nbsp;&nbsp;<b style="color:#cf1322;">不可用玩法ID（触发报错）：</b>
+  <code style="background:#fff1f0;padding:1px 6px;border-radius:3px;cursor:pointer;" onclick="copyText('88888')" title="点击复制">88888</code>
+  &nbsp;&nbsp;<span style="color:#999;font-size:11px;">点击代码块可复制</span>
+</div>
+
+<div class="main">
+
+  <!-- ① 查询条件 -->
+  <div class="card">
+    <div class="card-title">查询条件</div>
+    <div class="filter-row">
+
+      <!-- 日期区间（必填） -->
+      <div class="filter-item" id="fi-date">
+        <label>日期区间<span class="required">*</span></label>
+        <div class="date-range">
+          <input type="date" id="dateStart" />
+          <span>至</span>
+          <input type="date" id="dateEnd" />
+        </div>
+        <span class="field-error" id="err-date">请选择日期区间</span>
+      </div>
+
+      <!-- 玩法ID（必填） -->
+      <div class="filter-item" id="fi-gameplay">
+        <label>玩法 ID<span class="required">*</span></label>
+        <input type="text" id="gameplayId" placeholder="请输入玩法ID" style="min-width:160px" />
+        <span class="field-error" id="err-gameplay">请输入玩法ID</span>
+      </div>
+
+      <!-- 权益ID（选填） -->
+      <div class="filter-item">
+        <label>权益 ID（Rcode）</label>
+        <input type="text" id="benefitId" placeholder="不填则查询玩法关联所有权益" style="min-width:200px" />
+        <span class="field-error" style="visibility:hidden;">占位</span>
+      </div>
+
+      <!-- 会员等级（多选，必填至少一个） -->
+      <div class="filter-item" id="fi-level">
+        <label>会员等级<span class="required">*</span></label>
+        <div class="multi-select-wrapper" id="levelWrapper">
+          <div class="multi-select-display" id="levelDisplay" onclick="toggleLevelDropdown()">
+            <span id="levelText">黑钻、黑金</span>
+            <span class="arrow">▼</span>
+          </div>
+          <div class="multi-select-dropdown" id="levelDropdown">
+            <label class="multi-select-option" style="border-bottom:1px solid #f0f0f0;margin-bottom:2px;"><input type="checkbox" id="levelSelectAll" onchange="toggleSelectAll()" />全选</label>
+            <label class="multi-select-option"><input type="checkbox" value="黑钻" checked onchange="updateLevelDisplay()" />黑钻</label>
+            <label class="multi-select-option"><input type="checkbox" value="黑金" checked onchange="updateLevelDisplay()" />黑金</label>
+            <label class="multi-select-option"><input type="checkbox" value="白金" onchange="updateLevelDisplay()" />白金</label>
+            <label class="multi-select-option"><input type="checkbox" value="黄金" onchange="updateLevelDisplay()" />黄金</label>
+            <label class="multi-select-option"><input type="checkbox" value="白银" onchange="updateLevelDisplay()" />白银</label>
+            <label class="multi-select-option"><input type="checkbox" value="普通" onchange="updateLevelDisplay()" />普通</label>
+          </div>
+        </div>
+        <span class="field-error" id="err-level">请至少选择一个会员等级</span>
+      </div>
+
+      <!-- 颗粒度 -->
+      <div class="filter-item">
+        <label>颗粒度</label>
+        <select id="granularity">
+          <option value="day">by 天</option>
+          <option value="hour" selected>by 小时</option>
+          <option value="minute">by 分钟</option>
+        </select>
+        <span class="field-error" style="visibility:hidden;">占位</span>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="filter-item" style="flex-direction:column;gap:4px;">
+        <div style="height:16px;"></div><!-- label 占位 -->
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="handleQuery()">查 询</button>
+          <button class="btn btn-default" onclick="handleReset()">重 置</button>
+        </div>
+        <div style="height:18px;"></div><!-- 错误提示占位 -->
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 权益 Tab（仅填玩法ID时显示） -->
+  <div class="benefit-tabs-wrap" id="benefitTabsWrap">
+    <div class="benefit-tabs" id="benefitTabs"></div>
+  </div>
+
+  <!-- ② 汇总数据 -->
+  <div class="card" style="margin-top:0; border-top-left-radius: 0; border-top-right-radius: 0;" id="summaryCard">
+    <div class="card-title">汇总数据</div>
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-label">累计领取量</div>
+        <div class="metric-value" id="m-total-claim">—</div>
+        <div class="metric-unit">次</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">累计领取人数</div>
+        <div class="metric-value" id="m-total-claimers">—</div>
+        <div class="metric-unit">人</div>
+      </div>
+      <div class="metric-card success">
+        <div class="metric-label">累计核销次数</div>
+        <div class="metric-value" id="m-total-redeem">—</div>
+        <div class="metric-unit">次</div>
+      </div>
+      <div class="metric-card success">
+        <div class="metric-label">累计核销人数</div>
+        <div class="metric-value" id="m-total-redeemers">—</div>
+        <div class="metric-unit">人</div>
+      </div>
+      <div class="metric-card highlight">
+        <div class="metric-label">黑钻领取人数</div>
+        <div class="metric-value" id="m-heizuan">—</div>
+        <div class="metric-unit">人</div>
+      </div>
+      <div class="metric-card highlight">
+        <div class="metric-label">黑金领取人数</div>
+        <div class="metric-value" id="m-heijin">—</div>
+        <div class="metric-unit">人</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">L1-L4 领取人数</div>
+        <div class="metric-value" id="m-l1l4">—</div>
+        <div class="metric-unit">人</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 图表展示 -->
+  <div class="card">
+    <div class="card-title">图表展示</div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">图表1：权益领取数量</div>
+        <div class="chart-container" id="chart1"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">图表2：权益剩余库存</div>
+        <div class="chart-container" id="chart2"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">图表3：权益核销数量</div>
+        <div class="chart-container" id="chart3"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">图表4：权益领取人数（分等级）</div>
+        <div class="chart-container" id="chart4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 详细数据 -->
+  <div class="card">
+    <div class="card-title">详细数据</div>
+
+    <!-- 表格1：权益领取及核销 -->
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">表格1：权益领取及核销</span>
+        <button class="btn-export" onclick="exportTable('table1', '权益领取及核销')">⬇ 导出</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="table1">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th class="num-cell">权益领取数量</th>
+              <th class="num-cell">权益剩余库存</th>
+              <th class="num-cell">权益核销数量</th>
+            </tr>
+          </thead>
+          <tbody id="table1-body">
+            <tr><td colspan="4"><div class="empty-state">请先查询数据</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 表格2：权益领取人数分等级 -->
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">表格2：权益领取人数（分等级）</span>
+        <button class="btn-export" onclick="exportTable('table2', '权益领取人数分等级')">⬇ 导出</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="table2">
+          <thead>
+            <tr>
+              <th>会员等级</th>
+              <th class="num-cell">权益领取人数</th>
+            </tr>
+          </thead>
+          <tbody id="table2-body">
+            <tr><td colspan="2"><div class="empty-state">请先查询数据</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ─────────────────────────────────────────────
+// 会员等级颜色（与真实等级页面对应）
+// ─────────────────────────────────────────────
+const LEVEL_COLORS = {
+  '黑钻': '#2E295B',
+  '黑金': '#321F0B',
+  '白金': '#365387',
+  '黄金': '#BB6714',
+  '白银': '#5183D8',
+  '普通': '#FDEE93',
+};
+
+// ─────────────────────────────────────────────
+// Mock：玩法ID → 关联权益ID（模拟团队归属校验）
+// ─────────────────────────────────────────────
+// ── 测试数据（Mock）──────────────────────────────
+// 可用玩法ID（属于当前团队）：
+//   10001  →  关联权益：R2031994731839909935、R2031994731839909936
+//   10002  →  关联权益：R2031994731839909937
+//   10003  →  关联权益：R2031994731839909938、R2031994731839909939、R2031994731839909940
+//   20001  →  关联权益：R2031994731839909941
+//   20002  →  关联权益：R2031994731839909942、R2031994731839909943
+// 不可用玩法ID（非本团队，会报错）：任意其他数字，如 88888
+// ────────────────────────────────────────────────
+
+// 模拟"当前用户所属团队"拥有的玩法ID
+const MY_TEAM_GAMEPLAY_IDS = ['10001', '10002', '10003', '20001', '20002', '99999'];
+
+// 玩法ID → 关联权益列表（含权益名称）
+const GAMEPLAY_BENEFIT_MAP = {
+  '10001': [{id:'R2031994731839909935',name:'外卖满减券'}, {id:'R2031994731839909936',name:'闪购折扣券'}],
+  '10002': [{id:'R2031994731839909937',name:'酒旅立减券'}],
+  '10003': [{id:'R2031994731839909938',name:'超级会员月卡'}, {id:'R2031994731839909939',name:'神券礼包'}, {id:'R2031994731839909940',name:'买菜优惠券'}],
+  '20001': [{id:'R2031994731839909941',name:'美团单车月卡'}],
+  '20002': [{id:'R2031994731839909942',name:'医药满减券'}, {id:'R2031994731839909943',name:'充电宝优惠券'}],
+  '99999': [{id:'R2031994731839909944',name:'测试权益'}],
+};
+
+// ─────────────────────────────────────────────
+// 工具函数
+// ─────────────────────────────────────────────
+function fmtNum(n) { return n == null ? '—' : n.toLocaleString('zh-CN'); }
+function showLoading() { document.getElementById('loadingMask').classList.add('show'); }
+function hideLoading() { document.getElementById('loadingMask').classList.remove('show'); }
+
+function toggleTestData() {
+  const panel = document.getElementById('testDataPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast(`已复制：${text}`, 'info');
+  }).catch(() => {
+    // 降级方案
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast(`已复制：${text}`, 'info');
+  });
+}
+
+let toastTimer = null;
+function showToast(msg, type = 'warn') {
+  const el = document.getElementById('toast');
+  const icon = type === 'error' ? '⚠️ ' : type === 'info' ? '✅ ' : '⚠️ ';
+  el.textContent = icon + msg;
+  el.className = 'toast show' + (type === 'error' ? ' error' : type === 'info' ? ' info' : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3000);
+}
+
+// ─────────────────────────────────────────────
+// 多选下拉
+// ─────────────────────────────────────────────
+document.addEventListener('click', function(e) {
+  const wrapper = document.getElementById('levelWrapper');
+  if (!wrapper.contains(e.target)) {
+    document.getElementById('levelDisplay').classList.remove('open');
+    document.getElementById('levelDropdown').classList.remove('open');
+  }
+});
+
+function toggleLevelDropdown() {
+  document.getElementById('levelDisplay').classList.toggle('open');
+  document.getElementById('levelDropdown').classList.toggle('open');
+}
+
+function updateLevelDisplay() {
+  const levelCbs = [...document.querySelectorAll('#levelDropdown input[value]')];
+  const checked = levelCbs.filter(c => c.checked).map(c => c.value);
+  document.getElementById('levelText').textContent = checked.length === 0 ? '请选择' : checked.length === levelCbs.length ? '全部等级' : checked.join('、');
+  // 同步全选框状态
+  const allCb = document.getElementById('levelSelectAll');
+  allCb.checked = checked.length === levelCbs.length;
+  allCb.indeterminate = checked.length > 0 && checked.length < levelCbs.length;
+  // 清除错误状态
+  if (checked.length > 0) {
+    document.getElementById('levelDisplay').classList.remove('error');
+    document.getElementById('err-level').classList.remove('show');
+  }
+}
+
+function toggleSelectAll() {
+  const allCb = document.getElementById('levelSelectAll');
+  document.querySelectorAll('#levelDropdown input[value]').forEach(cb => {
+    cb.checked = allCb.checked;
+  });
+  updateLevelDisplay();
+}
+
+function getSelectedLevels() {
+  return [...document.querySelectorAll('#levelDropdown input[value]:checked')].map(c => c.value);
+}
+
+// ─────────────────────────────────────────────
+// 表单校验
+// ─────────────────────────────────────────────
+function validateForm() {
+  let valid = true;
+
+  const dateStart = document.getElementById('dateStart').value;
+  const dateEnd   = document.getElementById('dateEnd').value;
+  const gameplayId = document.getElementById('gameplayId').value.trim();
+  const selectedLevels = getSelectedLevels();
+
+  // 日期区间
+  const dsEl = document.getElementById('dateStart');
+  const deEl = document.getElementById('dateEnd');
+  const errDate = document.getElementById('err-date');
+  if (!dateStart || !dateEnd) {
+    dsEl.classList.add('error');
+    deEl.classList.add('error');
+    errDate.classList.add('show');
+    valid = false;
+  } else {
+    dsEl.classList.remove('error');
+    deEl.classList.remove('error');
+    errDate.classList.remove('show');
+  }
+
+  // 玩法ID
+  const gpEl = document.getElementById('gameplayId');
+  const errGp = document.getElementById('err-gameplay');
+  if (!gameplayId) {
+    gpEl.classList.add('error');
+    errGp.classList.add('show');
+    valid = false;
+  } else {
+    gpEl.classList.remove('error');
+    errGp.classList.remove('show');
+  }
+
+  // 会员等级
+  const lvEl = document.getElementById('levelDisplay');
+  const errLv = document.getElementById('err-level');
+  if (selectedLevels.length === 0) {
+    lvEl.classList.add('error');
+    errLv.classList.add('show');
+    valid = false;
+  } else {
+    lvEl.classList.remove('error');
+    errLv.classList.remove('show');
+  }
+
+  return valid;
+}
+
+// ─────────────────────────────────────────────
+// Mock 数据生成
+// ─────────────────────────────────────────────
+function generateMockData(granularity, dateStart, dateEnd) {
+  const slots = [];
+  // 开始日期 0 点，结束日期 24 点（即次日 0 点）
+  const start = new Date((dateStart || '2025-04-15') + 'T00:00:00');
+  const endDay = new Date((dateEnd   || '2025-04-18') + 'T00:00:00');
+  endDay.setDate(endDay.getDate() + 1); // 结束日期的 24:00 = 次日 00:00
+
+  if (granularity === 'day') {
+    // 按天：每天一个点，到结束日期当天（含）
+    const endInclusive = new Date((dateEnd || '2025-04-18') + 'T00:00:00');
+    for (let d = new Date(start); d <= endInclusive; d.setDate(d.getDate() + 1))
+      slots.push(d.toISOString().slice(0, 10));
+  } else if (granularity === 'hour') {
+    // 按小时：从 start 0:00 到 endDay（次日 0:00），每小时一个点
+    for (let d = new Date(start); d < endDay; d.setHours(d.getHours() + 1)) {
+      const label = d.toLocaleDateString('zh-CN', {month:'2-digit',day:'2-digit'}).replace('/','-')
+        + ' ' + String(d.getHours()).padStart(2,'0') + ':00';
+      slots.push(label);
+      if (slots.length >= 200) break; // 防止过多
+    }
+  } else {
+    // 按分钟：从 start 0:00 到 endDay，每分钟一个点
+    for (let d = new Date(start); d < endDay; d.setMinutes(d.getMinutes() + 1)) {
+      const label = d.toLocaleDateString('zh-CN', {month:'2-digit',day:'2-digit'}).replace('/','-')
+        + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      slots.push(label);
+      if (slots.length >= 1440) break; // 最多一天 1440 分钟
+    }
+  }
+
+  let stock = 50000;
+  return slots.map(t => {
+    const claim  = Math.floor(Math.random() * 3000 + 500);
+    const redeem = Math.floor(claim * (0.4 + Math.random() * 0.3));
+    stock = Math.max(0, stock - claim);
+    return { time: t, claim, stock, redeem };
+  });
+}
+
+// 根据日期区间天数动态生成等级数据（天数越多数值越大）
+function generateLevelData(selectedLevels, dateStart, dateEnd) {
+  const s = new Date((dateStart || '2025-04-15') + 'T00:00:00');
+  const e = new Date((dateEnd   || '2025-04-18') + 'T00:00:00');
+  const days = Math.max(1, Math.round((e - s) / 86400000) + 1);
+  const base = { '黑钻': 8200, '黑金': 5400, '白金': 3100, '黄金': 2200, '白银': 1500, '普通': 900 };
+  return selectedLevels.map(lv => ({
+    level: lv,
+    count: Math.floor((base[lv] || 0) * days * (0.85 + Math.random() * 0.3))
+  }));
+}
+
+// ─────────────────────────────────────────────
+// ECharts
+// ─────────────────────────────────────────────
+let charts = {};
+
+// 图表空状态 option
+const EMPTY_CHART_OPTION = {
+  graphic: [{
+    type: 'text',
+    left: 'center',
+    top: 'middle',
+    style: {
+      text: '请先查询数据',
+      fill: '#bfbfbf',
+      fontSize: 13,
+    }
+  }],
+  xAxis: { show: false },
+  yAxis: { show: false },
+  series: [],
+};
+
+function initCharts() {
+  ['chart1','chart2','chart3','chart4'].forEach(id => {
+    if (charts[id]) charts[id].dispose();
+    charts[id] = echarts.init(document.getElementById(id));
+    charts[id].setOption(EMPTY_CHART_OPTION); // 初始空状态
+  });
+}
+
+const COLORS = { blue: '#2f54eb', orange: '#fa8c16', green: '#52c41a' };
+
+function lineOption(title, xData, yData, color, yLabel) {
+  return {
+    tooltip: {
+      trigger: 'axis',
+      formatter: params => `${params[0].axisValue}<br/>${params[0].marker}${params[0].seriesName}：<b>${fmtNum(params[0].value)}</b>`
+    },
+    grid: { left: 70, right: 24, top: 30, bottom: 60 },
+    xAxis: {
+      type: 'category', data: xData,
+      axisLabel: {
+        fontSize: 11, color: '#888',
+        rotate: xData.length > 20 ? 45 : 0,
+        formatter: v => v.length > 13 ? v.slice(5) : v
+      },
+      axisLine: { lineStyle: { color: '#e8e8e8' } },
+    },
+    yAxis: {
+      type: 'value',
+      name: yLabel,
+      nameLocation: 'middle',
+      nameGap: 52,
+      nameTextStyle: { color: '#888', fontSize: 11 },
+      axisLabel: {
+        fontSize: 11, color: '#888',
+        formatter: v => v >= 10000 ? (v/10000).toFixed(1)+'w' : v
+      },
+      splitLine: { lineStyle: { color: '#f0f0f0' } },
+    },
+    series: [{
+      name: title, type: 'line', data: yData,
+      smooth: true, symbol: 'circle', symbolSize: 4,
+      lineStyle: { color, width: 2 },
+      itemStyle: { color },
+      areaStyle: { color: { type: 'linear', x:0,y:0,x2:0,y2:1,
+        colorStops: [{ offset:0, color: color+'33' }, { offset:1, color: color+'05' }] } },
+    }],
+  };
+}
+
+function barOption(xData, yData) {
+  const colors = xData.map(lv => LEVEL_COLORS[lv] || '#2f54eb');
+  return {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 70, right: 24, top: 30, bottom: 40 },
+    xAxis: {
+      type: 'category', data: xData,
+      axisLabel: { fontSize: 12, color: '#555' },
+      axisLine: { lineStyle: { color: '#e8e8e8' } },
+    },
+    yAxis: {
+      type: 'value',
+      name: '领取人数',
+      nameLocation: 'middle',
+      nameGap: 52,
+      nameTextStyle: { color: '#888', fontSize: 11 },
+      axisLabel: { fontSize: 11, color: '#888' },
+      splitLine: { lineStyle: { color: '#f0f0f0' } },
+    },
+    series: [{
+      type: 'bar', data: yData,
+      barMaxWidth: 48,
+      itemStyle: {
+        color: params => colors[params.dataIndex],
+        borderRadius: [4, 4, 0, 0],
+      },
+      label: { show: true, position: 'top', fontSize: 11, color: '#555', formatter: p => fmtNum(p.value) },
+    }],
+  };
+}
+
+// ─────────────────────────────────────────────
+// 权益 Tab 管理
+// ─────────────────────────────────────────────
+let currentBenefitIds = [];
+let currentBenefitIdx = 0;
+
+function renderBenefitTabs(benefitIds) {
+  currentBenefitIdx = 0;
+
+  const wrap = document.getElementById('benefitTabsWrap');
+  const tabsEl = document.getElementById('benefitTabs');
+
+  const normalizedIds = benefitIds.map(b => typeof b === 'string' ? {id: b, name: b} : b);
+  currentBenefitIds = normalizedIds;
+
+  if (!benefitIds || benefitIds.length === 0) {
+    wrap.classList.remove('show');
+    // 汇总卡片恢复正常圆角
+    const sc = document.getElementById('summaryCard');
+    sc.style.borderTopLeftRadius = '';
+    sc.style.borderTopRightRadius = '';
+    sc.style.marginTop = '0';
+    return;
+  }
+
+  wrap.classList.add('show');
+  // 汇总卡片去掉上圆角，与tab紧贴
+  const sc = document.getElementById('summaryCard');
+  sc.style.borderTopLeftRadius = '0';
+  sc.style.borderTopRightRadius = '0';
+  sc.style.marginTop = '0';
+
+  tabsEl.innerHTML = benefitIds.map((item, i) => `
+    <div class="benefit-tab ${i === 0 ? 'active' : ''}" onclick="switchBenefitTab(${i})">
+      <div class="tab-name">${item.name || item}</div>
+      <div class="tab-id">${item.id || item}</div>
+    </div>
+  `).join('');
+}
+
+function switchBenefitTab(idx) {
+  currentBenefitIdx = idx;
+  document.querySelectorAll('.benefit-tab').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  // 重新渲染该权益的数据（mock：每个权益数据略有差异）
+  const granularity = document.getElementById('granularity').value;
+  const dateStart   = document.getElementById('dateStart').value;
+  const dateEnd     = document.getElementById('dateEnd').value;
+  const selectedLevels = getSelectedLevels();
+  const rows = generateMockData(granularity, dateStart, dateEnd);
+  const levelData = generateLevelData(selectedLevels, dateStart, dateEnd);
+  renderAll(rows, levelData);
+}
+
+// ─────────────────────────────────────────────
+// 渲染
+// ─────────────────────────────────────────────
+function renderAll(rows, levelData) {
+  const totalClaim     = rows.reduce((s, r) => s + r.claim, 0);
+  const totalRedeem    = rows.reduce((s, r) => s + r.redeem, 0);
+  const totalClaimers  = Math.floor(totalClaim * 0.82);
+  const totalRedeemers = Math.floor(totalRedeem * 0.78);
+  const heizuan = levelData.find(l => l.level === '黑钻')?.count || 0;
+  const heijin  = levelData.find(l => l.level === '黑金')?.count || 0;
+  const l1l4    = levelData.filter(l => ['白金','黄金','白银','普通'].includes(l.level)).reduce((s,l)=>s+l.count,0);
+
+  document.getElementById('m-total-claim').textContent     = fmtNum(totalClaim);
+  document.getElementById('m-total-claimers').textContent  = fmtNum(totalClaimers);
+  document.getElementById('m-total-redeem').textContent    = fmtNum(totalRedeem);
+  document.getElementById('m-total-redeemers').textContent = fmtNum(totalRedeemers);
+  document.getElementById('m-heizuan').textContent         = fmtNum(heizuan);
+  document.getElementById('m-heijin').textContent          = fmtNum(heijin);
+  document.getElementById('m-l1l4').textContent            = fmtNum(l1l4);
+
+  const xData = rows.map(r => r.time);
+  // 渲染前先 clear，确保空状态 graphic 文字不残留
+  ['chart1','chart2','chart3','chart4'].forEach(id => charts[id].clear());
+  charts.chart1.setOption(lineOption('领取数量', xData, rows.map(r=>r.claim),  COLORS.blue,   '领取数量（个）'));
+  charts.chart2.setOption(lineOption('剩余库存', xData, rows.map(r=>r.stock),  COLORS.orange, '剩余库存（个）'));
+  charts.chart3.setOption(lineOption('核销数量', xData, rows.map(r=>r.redeem), COLORS.green,  '核销数量（次）'));
+  charts.chart4.setOption(barOption(levelData.map(l=>l.level), levelData.map(l=>l.count)));
+
+  const tb1 = document.getElementById('table1-body');
+  tb1.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.time}</td>
+      <td class="num-cell">${fmtNum(r.claim)}</td>
+      <td class="num-cell">${fmtNum(r.stock)}</td>
+      <td class="num-cell">${fmtNum(r.redeem)}</td>
+    </tr>`).join('');
+
+  const tb2 = document.getElementById('table2-body');
+  tb2.innerHTML = levelData.map(l => `
+    <tr>
+      <td>${l.level}</td>
+      <td class="num-cell">${fmtNum(l.count)}</td>
+    </tr>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// 查询 & 重置
+// ─────────────────────────────────────────────
+function handleQuery() {
+  // 校验
+  if (!validateForm()) {
+    showToast('请填写必填项后再查询');
+    return;
+  }
+
+  const gameplayId = document.getElementById('gameplayId').value.trim();
+  const benefitId  = document.getElementById('benefitId').value.trim();
+
+  // 校验玩法ID是否属于当前团队
+  if (!MY_TEAM_GAMEPLAY_IDS.includes(gameplayId)) {
+    document.getElementById('gameplayId').classList.add('error');
+    document.getElementById('err-gameplay').textContent = '该玩法ID不属于您的团队，无法查询';
+    document.getElementById('err-gameplay').classList.add('show');
+    showToast('该玩法ID不属于您的团队，无法查询', 'error');
+    return;
+  } else {
+    document.getElementById('err-gameplay').textContent = '请输入玩法ID';
+  }
+
+  showLoading();
+  setTimeout(() => {
+    const granularity    = document.getElementById('granularity').value;
+    const dateStart      = document.getElementById('dateStart').value;
+    const dateEnd        = document.getElementById('dateEnd').value;
+    const selectedLevels = getSelectedLevels();
+
+    // 判断是否只填了玩法ID（未填权益ID）
+    if (!benefitId) {
+      // 查询玩法关联的所有权益（含名称）
+      const relatedBenefits = GAMEPLAY_BENEFIT_MAP[gameplayId] || [{id:'R2031994731839909935',name:'默认权益'}];
+      renderBenefitTabs(relatedBenefits);
+    } else {
+      // 同时填了玩法ID和权益ID，不展示tab
+      renderBenefitTabs([]);
+    }
+
+    const rows      = generateMockData(granularity, dateStart, dateEnd);
+    const levelData = generateLevelData(selectedLevels, dateStart, dateEnd);
+    renderAll(rows, levelData);
+    hideLoading();
+  }, 600);
+}
+
+function handleReset() {
+  document.getElementById('dateStart').value   = '';
+  document.getElementById('dateEnd').value     = '';
+  document.getElementById('gameplayId').value  = '';
+  document.getElementById('benefitId').value   = '';
+  document.getElementById('granularity').value = 'hour';
+
+  // 重置会员等级为黑钻+黑金
+  document.querySelectorAll('#levelDropdown input[value]').forEach(cb => {
+    cb.checked = cb.value === '黑钻' || cb.value === '黑金';
+  });
+  document.getElementById('levelSelectAll').checked = false;
+  document.getElementById('levelSelectAll').indeterminate = true;
+  updateLevelDisplay();
+
+  // 清除所有错误状态
+  ['dateStart','dateEnd','gameplayId'].forEach(id => {
+    document.getElementById(id).classList.remove('error');
+  });
+  document.getElementById('levelDisplay').classList.remove('error');
+  ['err-date','err-gameplay','err-level'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+  document.getElementById('err-gameplay').textContent = '请输入玩法ID';
+
+  // 隐藏 tab
+  renderBenefitTabs([]);
+
+  // 图表恢复空状态
+  ['chart1','chart2','chart3','chart4'].forEach(id => {
+    if (charts[id]) {
+      charts[id].clear();
+      charts[id].setOption(EMPTY_CHART_OPTION);
+    }
+  });
+
+  // 表格恢复空状态
+  document.getElementById('table1-body').innerHTML = '<tr><td colspan="4"><div class="empty-state">请先查询数据</div></td></tr>';
+  document.getElementById('table2-body').innerHTML = '<tr><td colspan="2"><div class="empty-state">请先查询数据</div></td></tr>';
+
+  // 汇总数据恢复占位符
+  ['m-total-claim','m-total-claimers','m-total-redeem','m-total-redeemers','m-heizuan','m-heijin','m-l1l4'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+}
+
+// ─────────────────────────────────────────────
+// 导出 CSV（文件名日期使用筛选项日期区间）
+// ─────────────────────────────────────────────
+function exportTable(tableId, filename) {
+  const dateStart = document.getElementById('dateStart').value || '';
+  const dateEnd   = document.getElementById('dateEnd').value   || '';
+  const datePart  = dateStart && dateEnd ? `${dateStart}_${dateEnd}` : new Date().toISOString().slice(0,10);
+
+  const table = document.getElementById(tableId);
+  const rows  = [...table.querySelectorAll('tr')];
+  const csv   = rows.map(row =>
+    [...row.querySelectorAll('th,td')].map(cell => `"${cell.innerText.replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}_${datePart}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─────────────────────────────────────────────
+// 初始化
+// ─────────────────────────────────────────────
+window.addEventListener('load', () => {
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  document.getElementById('dateStart').value = yesterday.toISOString().slice(0,10);
+  document.getElementById('dateEnd').value   = today.toISOString().slice(0,10);
+
+  initCharts();
+  // 初始不自动查询，等用户填写玩法ID后再查
+});
+
+window.addEventListener('resize', () => {
+  Object.values(charts).forEach(c => c && c.resize());
+});
+</script>
+</body>
+</html>
